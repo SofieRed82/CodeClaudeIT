@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PBI Wizard — Hjärt-Lungfonden IT</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div class="logo">&#10084; Hjärt-Lungfonden IT</div>
+        <h1>PBI Wizard</h1>
+    </div>
+</header>
+
+<nav class="progress-bar">
+    <div class="progress-steps">
+        <div class="step active" data-step="1"><div class="step-dot">1</div><span>Typ</span></div>
+        <div class="step-line"></div>
+        <div class="step" data-step="2"><div class="step-dot">2</div><span>Beskriv</span></div>
+        <div class="step-line"></div>
+        <div class="step" data-step="3"><div class="step-dot">3</div><span>Komplettera</span></div>
+        <div class="step-line"></div>
+        <div class="step" data-step="4"><div class="step-dot">4</div><span>Resultat</span></div>
+    </div>
+</nav>
+
+<main>
+
+    <!-- STEG 1: Typ -->
+    <div class="card" id="step1">
+        <h2>Vilken typ av PBI är det?</h2>
+        <p class="subtitle">Det avgör hur djupt wizarden hjälper dig att strukturera beskrivningen.</p>
+
+        <div class="type-options">
+            <label class="type-option">
+                <input type="radio" name="pbiType" value="business">
+                <div class="type-card">
+                    <span class="type-icon">🏢</span>
+                    <div>
+                        <strong>Business / Reaktiv</strong>
+                        <p>Ett verksamhetsbehov. Initierats av en intressent utanför IT. Vanligast.</p>
+                    </div>
+                </div>
+            </label>
+            <label class="type-option">
+                <input type="radio" name="pbiType" value="architectural">
+                <div class="type-card">
+                    <span class="type-icon">⚙️</span>
+                    <div>
+                        <strong>Architectural / Proaktiv</strong>
+                        <p>Tekniskt förbättringsarbete initierat av IT. Mer teknisk karaktär.</p>
+                    </div>
+                </div>
+            </label>
+            <label class="type-option">
+                <input type="radio" name="pbiType" value="rnd">
+                <div class="type-card">
+                    <span class="type-icon">🔬</span>
+                    <div>
+                        <strong>R&D</strong>
+                        <p>Lärande, experiment, utforskning eller proof of concept.</p>
+                    </div>
+                </div>
+            </label>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn-primary" id="step1Next" onclick="goToStep(2)" disabled>Nästa →</button>
+        </div>
+    </div>
+
+    <!-- STEG 2: Beskriv -->
+    <div class="card hidden" id="step2">
+        <h2>Beskriv ditt behov</h2>
+        <p class="subtitle">Skriv fritt vad du vet. Wizarden analyserar texten och ställer bara frågor om det som saknas.</p>
+
+        <textarea id="rawDescription" rows="9" placeholder="Beskriv behovet med dina egna ord. Det behöver inte vara perfekt eller strukturerat — wizarden hjälper dig att forma det..."></textarea>
+
+        <div class="dropzone" id="dropzone">
+            <div class="dropzone-inner" id="dropzoneInner">
+                <span class="dropzone-icon">📎</span>
+                <p><strong>Dra och släpp skärmdumpar här</strong></p>
+                <p class="hint">eller <label for="fileInput" class="link">välj filer från din dator</label></p>
+                <input type="file" id="fileInput" accept="image/*" multiple>
+            </div>
+            <div class="image-previews" id="imagePreviews"></div>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn-secondary" onclick="goToStep(1)">← Tillbaka</button>
+            <button class="btn-primary" onclick="analyzeDescription()">Analysera →</button>
+        </div>
+    </div>
+
+    <!-- STEG 3: Komplettera -->
+    <div class="card hidden" id="step3">
+
+        <div id="loadingState" class="loading-state">
+            <div class="spinner"></div>
+            <p>Analyserar din beskrivning...</p>
+        </div>
+
+        <div id="questionsContent" class="hidden">
+            <h2>Komplettera beskrivningen</h2>
+            <p class="subtitle">Wizarden har analyserat din text. Svara på frågorna nedan — eller hoppa över de som inte gäller.</p>
+
+            <div id="extractedSections"></div>
+            <div id="questionsList"></div>
+
+            <div class="optional-section">
+                <button class="btn-toggle" onclick="toggleOptional(this)">+ Lägg till rekommenderade sektioner</button>
+                <div id="optionalSections" class="hidden">
+                    <div class="q-block">
+                        <label>Tekniska förutsättningar <span class="tag">Valfritt</span></label>
+                        <p class="hint">Begränsningar eller beroenden. T.ex. "Integration mot Visma", "Använd befintlig service".</p>
+                        <textarea id="opt_teknik" rows="2" placeholder="Lämna tomt om inte relevant..."></textarea>
+                    </div>
+                    <div class="q-block">
+                        <label>Verksamhetsdeadline <span class="tag">Valfritt</span></label>
+                        <p class="hint">Behövs detta för ett specifikt datum? T.ex. "Kampanj ska starta 1 juli".</p>
+                        <textarea id="opt_deadline" rows="2" placeholder="Lämna tomt om inte relevant..."></textarea>
+                    </div>
+                    <div class="q-block">
+                        <label>Definition of Done <span class="tag">Valfritt</span></label>
+                        <p class="hint">En mening som beskriver när arbetet är klart och kan verifieras.</p>
+                        <textarea id="opt_dod" rows="2" placeholder="T.ex. 'Användaren kan göra X och systemet bekräftar med Y'..."></textarea>
+                    </div>
+                    <div class="q-block">
+                        <label>Acceptanskriterier <span class="tag">Valfritt</span></label>
+                        <p class="hint">Hårda krav som kan verifieras vid testning. Skriv ett per rad.</p>
+                        <textarea id="opt_ac" rows="4" placeholder="1. ...\n2. ...\n3. ..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn-secondary" onclick="goToStep(2)">← Tillbaka</button>
+                <button class="btn-primary" onclick="generateOutput()">Generera PBI-beskrivning →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEG 4: Resultat -->
+    <div class="card hidden" id="step4">
+
+        <div id="generatingState" class="loading-state">
+            <div class="spinner"></div>
+            <p>Skapar din PBI-beskrivning...</p>
+        </div>
+
+        <div id="resultContent" class="hidden">
+            <h2>Din PBI-beskrivning är klar</h2>
+            <p class="subtitle">Kopiera texten nedan och klistra in i <strong>Description</strong>-fältet i Azure DevOps.</p>
+
+            <div class="result-box">
+                <div class="result-toolbar">
+                    <button class="btn-copy" onclick="copyResult()">📋 Kopiera text</button>
+                </div>
+                <pre id="resultText"></pre>
+            </div>
+
+            <div id="copyConfirm" class="copy-confirm hidden">✓ Kopierat till urklipp!</div>
+
+            <div id="screenshotFeedbackBox" class="feedback-box hidden">
+                <h3>💡 Feedback på dina skärmdumpar</h3>
+                <div id="screenshotFeedbackText"></div>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn-secondary" onclick="startOver()">Börja om med ny PBI</button>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<script src="wizard.js"></script>
+</body>
+</html>
